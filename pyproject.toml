@@ -1,0 +1,41 @@
+[project]
+name = "almanac"
+version = "0.1.0"
+description = "Tick storage for backtesting; ingests live ticks from Redis and historical CSVs into QuestDB"
+requires-python = ">=3.12"
+dependencies = [
+    "questdb>=6.0.1",
+    "psycopg[binary]>=3.3.6",
+    "redis>=8.0.1",
+    "pandas>=3.0.0",
+    "pyarrow>=20.0.0",
+    "pydantic>=2.13.4",
+    "PyYAML>=6.0.3",
+    "black>=26.5.1",
+    "isort>=8.0.1",
+    "mypy>=2.1.0",
+    "pytest>=9.0.2",
+    "pandas-stubs>=3.0.0",
+    "types-PyYAML>=6.0.12",
+]
+
+[build-system]
+requires = ["setuptools>=83.0.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["almanac*"]
+
+[tool.black]
+target-version = ["py312"]
+
+[tool.isort]
+profile = "black"
+
+[tool.mypy]
+python_version = "3.12"
+exclude = ["^venv/", "^\\.venv/"]
+
+[tool.pytest.ini_options]
+markers = ["integration: requires a running QuestDB (docker compose up -d)"]
+addopts = "-m 'not integration'"

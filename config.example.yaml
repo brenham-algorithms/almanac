@@ -1,0 +1,17 @@
+questdb:
+  host: "localhost"
+  ilp_port: 9000
+  pg_port: 8812
+  user: "admin"
+  password: "quest"
+  table: "trades"
+
+redis:
+  host: "localhost"
+  port: 6379
+  channel_pattern: "ticks:*"
+
+symbols:
+  # ProjectX contract root -> CME root; roots not listed map to themselves
+  root_map:
+    CLE: "CL"

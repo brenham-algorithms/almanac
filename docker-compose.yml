@@ -1,0 +1,13 @@
+services:
+  questdb:
+    image: questdb/questdb:latest
+    container_name: questdb
+    ports:
+      - "9000:9000" # web console, REST, ILP/HTTP
+      - "8812:8812" # Postgres wire protocol
+    volumes:
+      - questdb-data:/var/lib/questdb
+    restart: unless-stopped
+
+volumes:
+  questdb-data:
