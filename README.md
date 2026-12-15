@@ -87,6 +87,19 @@ with TradeReader(config.questdb) as reader:
 
 A backtest date `YYYYMMDD` covers `[00:00Z, next day 00:00Z)`, the same span as one Databento daily file.
 
+## Docker
+
+On the server, QuestDB and the subscriber run in the farmer repo's `docker-compose.yaml`, with almanac cloned next to farmer and distributor. That config.yaml uses the service names as hosts:
+
+```yaml
+questdb:
+  host: "questdb"
+redis:
+  host: "redis"
+```
+
+The `docker-compose.yaml` in this repo starts QuestDB alone, for local development.
+
 ## Development
 
 ```bash
