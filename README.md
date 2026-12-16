@@ -85,7 +85,7 @@ with TradeReader(config.questdb) as reader:
         ...  # TradeRow(t, price, size, side, symbol), field-compatible with farmer's Tick
 ```
 
-A backtest date `YYYYMMDD` covers `[00:00Z, next day 00:00Z)`, the same span as one Databento daily file.
+A backtest date `YYYYMMDD` covers `[00:00Z, next day 00:00Z)` in `ts_recv`, the same split as Databento's daily files. A trade executed just before midnight and received just after belongs to the next day, as in the files.
 
 ## Docker
 
