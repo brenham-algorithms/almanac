@@ -1,9 +1,7 @@
-import csv
 import os
 import time as t
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
-from typing import List, Sequence, Tuple
 
 import psycopg
 import pytest
@@ -12,40 +10,12 @@ from almanac.config import QuestDbConfig
 from almanac.reader import TradeReader
 from almanac.schema import ensure_schema
 from almanac.sources.databento_csv import read_trades_csv
+from almanac.verify import farmer_ticks
 from almanac.writer import TradeWriter
 
 pytestmark = pytest.mark.integration
 
 FIXTURE = Path(__file__).parent / "fixtures" / "glbx-mdp3-20251201.trades.csv"
-
-
-def _farmer_parse_ts(ts: str) -> datetime:
-    # Copy of farmer's tickers/csv.py _parse_ts_event
-    if ts.endswith("Z"):
-        ts = ts[:-1]
-    if "." in ts:
-        base, frac = ts.split(".", 1)
-        ts = f"{base}.{(frac + '000000')[:6]}"
-    return datetime.fromisoformat(ts).replace(tzinfo=timezone.utc)
-
-
-def farmer_rows(path: Path, symbols: Sequence[str]) -> List[Tuple]:
-    """Ticks as farmer's CsvTicker sees them, minus contract roll logic."""
-    out = []
-    with path.open("r", newline="") as f:
-        for row in csv.DictReader(f):
-            if row["action"] != "T" or row["symbol"] not in symbols:
-                continue
-            out.append(
-                (
-                    _farmer_parse_ts(row["ts_event"]),
-                    float(row["price"]),
-                    int(float(row["size"])),
-                    row["side"],
-                    row["symbol"],
-                )
-            )
-    return out
 
 
 def wait_for_rows(config: QuestDbConfig, expected: int) -> None:
@@ -79,7 +49,7 @@ def _import(config: QuestDbConfig) -> None:
 
 def test_csv_parity_and_idempotent_reimport(config):
     symbols = ["CLF6", "CLG6", "CLH6"]
-    expected = farmer_rows(FIXTURE, symbols)
+    expected = list(farmer_ticks(FIXTURE, symbols))
 
     _import(config)
     wait_for_rows(config, 50)
