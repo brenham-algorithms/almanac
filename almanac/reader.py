@@ -7,11 +7,17 @@ from .config import QuestDbConfig
 from .models import TradeRow
 from .schema import SOURCE_DATABENTO
 
+# Days are selected by ts_recv, but ts is the designated timestamp, so queries also
+# bound ts for partition pruning. A trade's ts and ts_recv are within this of each
+# other (microseconds for Databento; ProjectX re-sends after the daily break arrive
+# up to about 35 minutes late).
+RECV_MARGIN = timedelta(hours=1)
+
 
 def day_bounds(trade_date: str | date) -> tuple[datetime, datetime]:
     """
-    UTC bounds for a backtest date, matching one Databento daily file:
-    [YYYY-MM-DD 00:00Z, next day 00:00Z).
+    UTC bounds for a backtest date: [YYYY-MM-DD 00:00Z, next day 00:00Z) in
+    ts_recv, the same split as Databento's daily files.
     """
     if isinstance(trade_date, str):
         trade_date = datetime.strptime(trade_date, "%Y%m%d").date()
@@ -26,7 +32,9 @@ class TradeReader:
     """
     Streams trades back out of QuestDB in replay order. Ordering by
     (ts_recv, seq) reproduces Databento file order exactly, and arrival
-    order for live ticks.
+    order for live ticks. Time ranges select on ts_recv, so a day holds the
+    same trades as its Databento file, including trades executed just before
+    midnight and received just after.
     """
 
     def __init__(self, config: QuestDbConfig) -> None:
@@ -47,10 +55,17 @@ class TradeReader:
         query = (
             f"SELECT ts, price, size, side, symbol FROM {self.config.table} "
             f"WHERE source = %s AND symbol IN ({placeholders}) "
-            f"AND ts >= %s AND ts < %s "
+            f"AND ts >= %s AND ts < %s AND ts_recv >= %s AND ts_recv < %s "
             f"ORDER BY ts_recv, seq"
         )
-        params = [source, *symbols, start, end]
+        params = [
+            source,
+            *symbols,
+            start - RECV_MARGIN,
+            end + RECV_MARGIN,
+            start,
+            end,
+        ]
 
         # stream() uses libpq single-row mode, so a full day of ticks never
         # sits in memory at once (QuestDB doesn't support DECLARE CURSOR)
@@ -76,7 +91,7 @@ class TradeReader:
     def available_dates(
         self, source: str = SOURCE_DATABENTO, symbols: Sequence[str] = ()
     ) -> List[date]:
-        query = f"SELECT DISTINCT timestamp_floor('d', ts) AS d FROM {self.config.table} WHERE source = %s"
+        query = f"SELECT DISTINCT timestamp_floor('d', ts_recv) AS d FROM {self.config.table} WHERE source = %s"
         params: List[object] = [source]
         if symbols:
             query += f" AND symbol IN ({', '.join(['%s'] * len(symbols))})"
