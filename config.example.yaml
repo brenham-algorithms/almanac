@@ -15,3 +15,4 @@ symbols:
   # ProjectX contract root -> CME root; roots not listed map to themselves
   root_map:
     CLE: "CL"
+    CPE: "HG"

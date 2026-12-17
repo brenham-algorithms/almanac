@@ -26,6 +26,9 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 include = ["almanac*"]
 
+[tool.setuptools.package-data]
+almanac = ["py.typed"]
+
 [tool.black]
 target-version = ["py312"]
 
