@@ -87,6 +87,8 @@ with TradeReader(config.questdb) as reader:
 
 A backtest date `YYYYMMDD` covers `[00:00Z, next day 00:00Z)` in `ts_recv`, the same split as Databento's daily files. A trade executed just before midnight and received just after belongs to the next day, as in the files.
 
+`has_day(symbols, date, source)` tells whether `iter_day` would return anything, without reading the day; backtests use it to skip days with no data, as they skip missing CSV files. Rows are streamed in chunks of 10,000 (`STREAM_CHUNK`), which keeps memory flat for a full day while fetching about as fast as `fetchall`.
+
 ## Docker
 
 On the server, QuestDB and the subscriber run in the farmer repo's `docker-compose.yaml`, with almanac cloned next to farmer and distributor. That config.yaml uses the service names as hosts:

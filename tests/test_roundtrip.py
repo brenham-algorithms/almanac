@@ -97,7 +97,13 @@ def test_day_is_split_by_receive_time_like_databento_files(config):
         day1 = [r.price for r in reader.iter_day(["MNQU6"], "20260617")]
         day2 = [r.price for r in reader.iter_day(["MNQU6"], "20260618")]
         dates = reader.available_dates()
+        has = [
+            reader.has_day(["MNQU6"], d) for d in ("20260616", "20260617", "20260618")
+        ]
+        has_other_symbol = reader.has_day(["MNQZ6"], "20260618")
 
     assert day1 == [1.0]
     assert day2 == [2.0, 3.0]
     assert dates == [datetime(2026, 6, 17).date(), datetime(2026, 6, 18).date()]
+    assert has == [False, True, True]
+    assert not has_other_symbol
